@@ -1,0 +1,194 @@
+services:
+  # ArangoDB Agent 1
+  arango-agent-1:
+    image: arangodb/enterprise:latest
+    container_name: arango-agent-1
+    hostname: arango-agent-1
+    ports:
+      - "8531:8531"
+    environment:
+      - ARANGO_ROOT_PASSWORD=rootpassword
+    command: >
+      arangod
+      --agency.activate true
+      --agency.my-address tcp://arango-agent-1:8531
+      --agency.endpoint tcp://arango-agent-1:8531
+      --agency.endpoint tcp://arango-agent-2:8531
+      --agency.endpoint tcp://arango-agent-3:8531
+      --agency.size 3
+      --agency.supervision true
+      --server.endpoint tcp://0.0.0.0:8531
+      --server.authentication true
+      --server.jwt-secret-keyfile /run/secrets/jwt_secret
+      --log.level info
+    volumes:
+      - arango-agent-1-data:/var/lib/arangodb3
+      - ./jwt_secret:/run/secrets/jwt_secret:ro
+    networks:
+      - arango-cluster-network
+
+  # ArangoDB Agent 2
+  arango-agent-2:
+    image: arangodb/enterprise:latest
+    container_name: arango-agent-2
+    hostname: arango-agent-2
+    environment:
+      - ARANGO_ROOT_PASSWORD=rootpassword
+    command: >
+      arangod
+      --agency.activate true
+      --agency.my-address tcp://arango-agent-2:8531
+      --agency.endpoint tcp://arango-agent-1:8531
+      --agency.endpoint tcp://arango-agent-2:8531
+      --agency.endpoint tcp://arango-agent-3:8531
+      --agency.size 3
+      --agency.supervision true
+      --server.endpoint tcp://0.0.0.0:8531
+      --server.authentication true
+      --server.jwt-secret-keyfile /run/secrets/jwt_secret
+      --log.level info
+    volumes:
+      - arango-agent-2-data:/var/lib/arangodb3
+      - ./jwt_secret:/run/secrets/jwt_secret:ro
+    networks:
+      - arango-cluster-network
+
+  # ArangoDB Agent 3
+  arango-agent-3:
+    image: arangodb/enterprise:latest
+    container_name: arango-agent-3
+    hostname: arango-agent-3
+    environment:
+      - ARANGO_ROOT_PASSWORD=rootpassword
+    command: >
+      arangod
+      --agency.activate true
+      --agency.my-address tcp://arango-agent-3:8531
+      --agency.endpoint tcp://arango-agent-1:8531
+      --agency.endpoint tcp://arango-agent-2:8531
+      --agency.endpoint tcp://arango-agent-3:8531
+      --agency.size 3
+      --agency.supervision true
+      --server.endpoint tcp://0.0.0.0:8531
+      --server.authentication true
+      --server.jwt-secret-keyfile /run/secrets/jwt_secret
+      --log.level info
+    volumes:
+      - arango-agent-3-data:/var/lib/arangodb3
+      - ./jwt_secret:/run/secrets/jwt_secret:ro
+    networks:
+      - arango-cluster-network
+
+  # ArangoDB Server 1
+  arango-server-1:
+    image: arangodb/enterprise:latest
+    container_name: arango-server-1
+    hostname: arango-server-1
+    environment:
+      - ARANGO_ROOT_PASSWORD=rootpassword
+    command: >
+      arangod
+      --cluster.my-address tcp://arango-server-1:8530
+      --cluster.my-role DBSERVER
+      --cluster.agency-endpoint tcp://arango-agent-1:8531
+      --cluster.agency-endpoint tcp://arango-agent-2:8531
+      --cluster.agency-endpoint tcp://arango-agent-3:8531
+      --server.endpoint tcp://0.0.0.0:8530
+      --server.authentication true
+      --server.jwt-secret-keyfile /run/secrets/jwt_secret
+      --log.level info
+    volumes:
+      - arango-server-1-data:/var/lib/arangodb3
+      - ./jwt_secret:/run/secrets/jwt_secret:ro
+    networks:
+      - arango-cluster-network
+
+  # ArangoDB Server 2
+  arango-server-2:
+    image: arangodb/enterprise:latest
+    container_name: arango-server-2
+    hostname: arango-server-2
+    environment:
+      - ARANGO_ROOT_PASSWORD=rootpassword
+    command: >
+      arangod
+      --cluster.my-address tcp://arango-server-2:8530
+      --cluster.my-role DBSERVER
+      --cluster.agency-endpoint tcp://arango-agent-1:8531
+      --cluster.agency-endpoint tcp://arango-agent-2:8531
+      --cluster.agency-endpoint tcp://arango-agent-3:8531
+      --server.endpoint tcp://0.0.0.0:8530
+      --server.authentication true
+      --server.jwt-secret-keyfile /run/secrets/jwt_secret
+      --log.level info
+    volumes:
+      - arango-server-2-data:/var/lib/arangodb3
+      - ./jwt_secret:/run/secrets/jwt_secret:ro
+    networks:
+      - arango-cluster-network
+
+  # ArangoDB Coordinator 1
+  arango-coordinator-1:
+    image: arangodb/enterprise:latest
+    container_name: arango-coordinator-1
+    hostname: arango-coordinator-1
+    ports:
+      - "8529:8529"
+    environment:
+      - ARANGO_ROOT_PASSWORD=rootpassword
+    command: >
+      arangod
+      --cluster.my-address tcp://arango-coordinator-1:8529
+      --cluster.my-role COORDINATOR
+      --cluster.agency-endpoint tcp://arango-agent-1:8531
+      --cluster.agency-endpoint tcp://arango-agent-2:8531
+      --cluster.agency-endpoint tcp://arango-agent-3:8531
+      --server.endpoint tcp://0.0.0.0:8529
+      --server.authentication true
+      --server.jwt-secret-keyfile /run/secrets/jwt_secret
+      --log.level info
+    volumes:
+      - arango-coordinator-1-data:/var/lib/arangodb3
+      - ./jwt_secret:/run/secrets/jwt_secret:ro
+      - ./apps:/var/lib/arangodb3-apps
+    networks:
+      - arango-cluster-network
+
+  # ArangoDB Coordinator 2
+  arango-coordinator-2:
+    image: arangodb/enterprise:latest
+    container_name: arango-coordinator-2
+    hostname: arango-coordinator-2
+    ports:
+      - "8530:8529"
+    environment:
+      - ARANGO_ROOT_PASSWORD=rootpassword
+    command: >
+      arangod
+      --cluster.my-address tcp://arango-coordinator-2:8529
+      --cluster.my-role COORDINATOR
+      --cluster.agency-endpoint tcp://arango-agent-1:8531
+      --cluster.agency-endpoint tcp://arango-agent-2:8531
+      --cluster.agency-endpoint tcp://arango-agent-3:8531
+      --server.endpoint tcp://0.0.0.0:8529
+      --server.authentication true
+      --server.jwt-secret-keyfile /run/secrets/jwt_secret
+      --log.level info
+    volumes:
+      - arango-coordinator-2-data:/var/lib/arangodb3
+      - ./jwt_secret:/run/secrets/jwt_secret:ro
+    networks:
+      - arango-cluster-network
+
+volumes:
+  arango-agent-1-data:
+  arango-agent-2-data:
+  arango-agent-3-data:
+  arango-server-1-data:
+  arango-server-2-data:
+  arango-coordinator-1-data:
+  arango-coordinator-2-data:
+
+networks:
+  arango-cluster-network:
+    driver: bridge
